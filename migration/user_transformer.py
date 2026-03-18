@@ -38,7 +38,7 @@ def transform_user(doc: dict) -> dict:
     first_name, last_name = _split_real_name(real_name)
 
     payload = {
-        "username": mongo_id,
+        "username": email,
         "email": email,
         "firstName": first_name,
         "lastName": last_name,
