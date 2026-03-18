@@ -15,6 +15,7 @@ import re
 import time
 
 import yaml
+from dotenv import load_dotenv
 
 from migration.keycloak_client import KeycloakClient
 from migration.logger_setup import setup_logging
@@ -65,6 +66,9 @@ def main():
         help="Reset progress state and start fresh",
     )
     args = parser.parse_args()
+
+    # Load environment variables from .env file (if present)
+    load_dotenv()
 
     # Load config
     config = load_config(args.config)
