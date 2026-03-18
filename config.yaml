@@ -1,0 +1,97 @@
+# =============================================================================
+# WebProtégé MongoDB → Keycloak User Migration Configuration
+# =============================================================================
+
+mongodb:
+  uri: "${MONGODB_URI}"
+  database: "webprotege"
+  collection: "Users"
+  batch_size: 500
+
+keycloak:
+  base_url: "http://webprotege-local.edu/keycloak"
+  realm: "webprotege"
+  # Admin credentials (client_credentials grant)
+  admin_realm: "master"
+  client_id: "admin-cli"
+  username: "${KEYCLOAK_ADMIN_USERNAME}"
+  password: "${KEYCLOAK_ADMIN_PASSWORD}"
+  # Throttle delay between API calls (seconds)
+  request_delay: 0.1
+  # Retry settings
+  max_retries: 3
+  retry_backoff: 2.0
+
+# ---- Filter Configuration ---------------------------------------------------
+# Each filter has: name, enabled, type (exclude|include), and optional params.
+# Exclude filters remove matching users; include filters keep only matching users.
+# Include filters are AND-ed together (user must pass all enabled include filters).
+# Exclude filters are OR-ed (user is excluded if any exclude filter matches).
+filters:
+  # -- Exclude filters (enabled by default) --
+  - name: xss_injection
+    enabled: true
+    type: exclude
+    description: "Exclude users with HTML/script injection patterns in any field"
+
+  - name: invalid_email
+    enabled: true
+    type: exclude
+    description: "Exclude users with empty or structurally invalid email addresses"
+
+  - name: username_too_long
+    enabled: true
+    type: exclude
+    params:
+      max_length: 255
+    description: "Exclude usernames exceeding max length"
+
+  - name: regex_username_blocklist
+    enabled: true
+    type: exclude
+    params:
+      patterns:
+        - '^\s*$'          # blank or whitespace-only
+        - '^guest\d*$'     # guest accounts
+    description: "Exclude usernames matching any blocklist regex"
+
+  - name: duplicate_email
+    enabled: true
+    type: exclude
+    description: "Keep first user alphabetically per duplicate email, skip the rest"
+
+  - name: keycloak_invalid_email
+    enabled: true
+    type: exclude
+    description: "Exclude emails with characters/patterns rejected by Keycloak validation"
+
+  - name: keycloak_invalid_name_chars
+    enabled: true
+    type: exclude
+    description: "Exclude users whose name contains characters rejected by Keycloak person-name validation"
+
+  - name: keycloak_invalid_username_chars
+    enabled: true
+    type: exclude
+    description: "Exclude users whose _id (used as username) contains Keycloak-rejected characters"
+
+  # -- Include filters (disabled by default) --
+  - name: email_domain_whitelist
+    enabled: false
+    type: include
+    params:
+      domains:
+        - "example.edu"
+    description: "Only migrate users from specified email domains"
+
+  - name: username_regex_whitelist
+    enabled: false
+    type: include
+    params:
+      pattern: "^[a-zA-Z].*"
+    description: "Only migrate usernames matching the regex pattern"
+
+# ---- Progress / Output -------------------------------------------------------
+progress:
+  state_file: "migration_state.json"
+  log_dir: "logs"

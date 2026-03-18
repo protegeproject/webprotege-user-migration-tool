@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Migration runtime output
+logs/
+migration_state.json
+migration_state.json.tmp
+keycloak-h2-backup
+
+# Environment
+.env
+
+# MacOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.serena
