@@ -28,8 +28,21 @@ _XSS_PATTERNS = [
     re.compile(r'"\s*/?\s*>', re.IGNORECASE),
 ]
 
-# Basic email validation
+# Basic email structure
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# Characters that are invalid in email addresses
+_EMAIL_BAD_CHARS_RE = re.compile(r"[,;|<>:`\\\"&]")
+
+# Structural patterns that make an email invalid
+_EMAIL_BAD_PATTERNS = [
+    re.compile(r"\.\."),                      # consecutive dots
+    re.compile(r"\.\s*@"),                    # dot immediately before @
+    re.compile(r"@\s*\."),                    # dot immediately after @
+    re.compile(r"\.$"),                       # trailing dot
+    re.compile(r"^mailto:", re.IGNORECASE),   # mailto: prefix
+    re.compile(r"(?<=@).*-(?=\.|$)"),         # domain label ending with hyphen
+]
 
 
 def xss_injection(doc: dict, params: dict) -> tuple[bool, str]:
@@ -53,6 +66,16 @@ def invalid_email(doc: dict, params: dict) -> tuple[bool, str]:
         return (True, "Empty email address")
     if not _EMAIL_RE.match(email):
         return (True, f"Invalid email format: {email}")
+    if _EMAIL_BAD_CHARS_RE.search(email):
+        char = _EMAIL_BAD_CHARS_RE.search(email).group()
+        return (True, f"Email contains invalid character '{char}': {email}")
+    for pattern in _EMAIL_BAD_PATTERNS:
+        if pattern.search(email):
+            return (True, f"Email matches invalid pattern ({pattern.pattern}): {email}")
+    try:
+        email.encode("ascii")
+    except UnicodeEncodeError:
+        return (True, f"Email contains non-ASCII characters: {email}")
     return (False, "")
 
 

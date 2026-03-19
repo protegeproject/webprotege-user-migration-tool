@@ -130,17 +130,15 @@ The migration includes a configurable filter engine that determines which users 
 | Filter | Description |
 |---|---|
 | `xss_injection` | Excludes users with HTML/script injection patterns in username, realName, or email |
-| `invalid_email` | Excludes users with empty or structurally invalid email addresses |
+| `invalid_email` | Excludes users with empty or structurally invalid email addresses (bad characters, consecutive dots, non-ASCII, etc.) |
 | `username_too_long` | Excludes usernames exceeding a configurable max length (default: 255) |
 | `regex_username_blocklist` | Excludes usernames matching blocklist patterns (e.g., blank/whitespace-only) |
 | `duplicate_email` | When multiple users share an email, keeps the first alphabetically and skips the rest |
 
-### Keycloak-specific filters (in `migration/filters/custom_filters.py`, enabled by default)
+### Keycloak-specific filters (in `migration/filters/custom_filters.py`, disabled by default)
 
 | Filter | Description |
 |---|---|
-| `keycloak_invalid_email` | Excludes emails with characters/patterns Keycloak rejects (commas, consecutive dots, trailing dots, etc.) |
-| `keycloak_invalid_name_chars` | Excludes users whose realName contains characters Keycloak rejects in person-name fields |
 | `keycloak_invalid_username_chars` | Excludes users whose `_id` contains characters Keycloak rejects in usernames |
 
 ### Built-in include filters (disabled by default)

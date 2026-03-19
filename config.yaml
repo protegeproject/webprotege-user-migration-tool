@@ -40,14 +40,14 @@ filters:
     description: "Exclude users with empty or structurally invalid email addresses"
 
   - name: username_too_long
-    enabled: true
+    enabled: false
     type: exclude
     params:
       max_length: 255
     description: "Exclude usernames exceeding max length"
 
   - name: regex_username_blocklist
-    enabled: true
+    enabled: false
     type: exclude
     params:
       patterns:
@@ -60,13 +60,8 @@ filters:
     type: exclude
     description: "Keep first user alphabetically per duplicate email, skip the rest"
 
-  - name: keycloak_invalid_email
-    enabled: true
-    type: exclude
-    description: "Exclude emails with characters/patterns rejected by Keycloak validation"
-
   - name: keycloak_invalid_username_chars
-    enabled: true
+    enabled: false
     type: exclude
     description: "Exclude users whose _id (used as username) contains Keycloak-rejected characters"
 
