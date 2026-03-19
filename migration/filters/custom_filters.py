@@ -39,12 +39,6 @@ _KC_EMAIL_BAD_PATTERNS = [
 # Keycloak username rejects these characters
 _KC_USERNAME_BAD_CHARS_RE = re.compile(r"[,;|'/<>=`#!\\*\[\]{}()^~\"&\x00-\x1f\x7f]")
 
-# Keycloak person-name allows: Unicode letters, marks, spaces, hyphens, apostrophes, periods
-_KC_VALID_NAME_RE = re.compile(r"^[\w\s.'\-]+$", re.UNICODE)
-
-# Control characters (except common whitespace) that slip through in names
-_CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-
 
 def keycloak_invalid_email(doc: dict, params: dict) -> tuple[bool, str]:
     """Exclude emails that pass basic validation but are rejected by Keycloak."""
@@ -65,31 +59,6 @@ def keycloak_invalid_email(doc: dict, params: dict) -> tuple[bool, str]:
         email.encode("ascii")
     except UnicodeEncodeError:
         return (True, f"Email contains non-ASCII characters: {email}")
-
-    return (False, "")
-
-
-def keycloak_invalid_name_chars(doc: dict, params: dict) -> tuple[bool, str]:
-    """Exclude users whose realName contains characters Keycloak rejects in person names."""
-    real_name = doc.get("realName", "").strip()
-    if not real_name:
-        return (False, "")
-
-    # Clean control characters the same way the transformer does
-    real_name = _CONTROL_CHAR_RE.sub("", real_name).strip()
-    if not real_name:
-        return (False, "")
-
-    # Split the same way user_transformer._split_real_name() does
-    parts = real_name.split(None, 1)
-    first_name = parts[0] if parts else ""
-    last_name = parts[1] if len(parts) > 1 else ""
-
-    for label, name in [("firstName", first_name), ("lastName", last_name)]:
-        if not name:
-            continue
-        if not _KC_VALID_NAME_RE.match(name):
-            return (True, f"Keycloak-rejected character in {label}: {name}")
 
     return (False, "")
 

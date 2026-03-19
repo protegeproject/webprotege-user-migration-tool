@@ -65,11 +65,6 @@ filters:
     type: exclude
     description: "Exclude emails with characters/patterns rejected by Keycloak validation"
 
-  - name: keycloak_invalid_name_chars
-    enabled: true
-    type: exclude
-    description: "Exclude users whose name contains characters rejected by Keycloak person-name validation"
-
   - name: keycloak_invalid_username_chars
     enabled: true
     type: exclude
