@@ -60,11 +60,6 @@ filters:
     type: exclude
     description: "Keep first user alphabetically per duplicate email, skip the rest"
 
-  - name: keycloak_invalid_username_chars
-    enabled: false
-    type: exclude
-    description: "Exclude users whose _id (used as username) contains Keycloak-rejected characters"
-
   # -- Include filters (disabled by default) --
   - name: email_domain_whitelist
     enabled: false
