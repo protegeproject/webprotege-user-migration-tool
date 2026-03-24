@@ -11,7 +11,7 @@ WebProtege stores user accounts in MongoDB (`webprotege.Users`). As part of movi
 | MongoDB Field | Keycloak Field | Notes |
 |---|---|---|
 | `emailAddress` | `username` and `email` | Passed through as-is; validated by filters before migration |
-| `_id` | `attributes.mongo_id` | Original WebProtégé username, preserves project ownership links |
+| `_id` | `attributes.webprotege_username` | Original WebProtégé username, preserves project ownership links |
 | _(not migrated)_ | `firstName`, `lastName` | Left blank — `realName` splitting was unreliable for many name formats |
 | _(not migrated)_ | `requiredActions` | Empty — migrated users use "Forgot password?" to set their initial password |
 | _(added)_ | `attributes.mongo_migrated` | Tags migrated users for auditing |
@@ -263,7 +263,7 @@ docker start webprotege-deploy-keycloak-1
 
 - **No passwords migrated** — MD5-salted hashes are incompatible with Keycloak. Migrated users set their password via the "Forgot password?" flow on first login. Enable "Forgot password" and "User registration" in **Realm Settings → Login** in the Keycloak admin console.
 - **Email as username** — The user's email address is used as the Keycloak username. This avoids character-validation issues with MongoDB `_id` values and provides a familiar login identifier.
-- **`_id` stored as `mongo_id` attribute** — The MongoDB `_id` is stored as a Keycloak user attribute (`mongo_id`). This attribute serves as the identifier to query the project list that belongs to that user.
+- **`_id` stored as `webprotege_username` attribute** — The MongoDB `_id` is stored as a Keycloak user attribute (`webprotege_username`). This attribute serves as the identifier to query the project list that belongs to that user.
 - **Raw field values** — The `_id` and `emailAddress` fields are passed through to Keycloak without modification. Altering these values (e.g., stripping characters) could break downstream references such as project ownership. Invalid values are caught by filters before reaching Keycloak.
 - **Credentials via environment variables** — Sensitive values (`MONGODB_URI`, `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD`) are read from environment variables using `${VAR}` placeholders in `config.yaml`.
 - **Sequential API calls with throttle** — Keycloak has no bulk user creation endpoint. A configurable delay (default 0.1s) between calls prevents overloading the server. Estimated full migration time at default rate: ~5 hours for 170K users.

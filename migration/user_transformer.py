@@ -4,7 +4,7 @@ def transform_user(doc: dict) -> dict:
 
     Returns a dict suitable for POST /admin/realms/{realm}/users.
     """
-    mongo_id = doc.get("_id", "")
+    webprotege_username = doc.get("_id", "")
     email = doc.get("emailAddress", "")
 
     payload = {
@@ -17,7 +17,7 @@ def transform_user(doc: dict) -> dict:
         "requiredActions": [],
         "attributes": {
             "mongo_migrated": ["true"],
-            "mongo_id": [mongo_id],
+            "webprotege_username": [webprotege_username],
         },
     }
 
