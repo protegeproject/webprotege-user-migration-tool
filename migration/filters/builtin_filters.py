@@ -100,10 +100,11 @@ def regex_username_blocklist(doc: dict, params: dict) -> tuple[bool, str]:
 
 def duplicate_email(doc: dict, params: dict) -> tuple[bool, str]:
     """
-    Exclude duplicate emails, keeping the first user alphabetically.
+    Exclude duplicate emails, keeping the user with the most projects.
 
-    Requires params["_duplicate_map"] to be pre-populated by the filter engine
-    with a mapping of lowered_email -> list of sorted usernames.
+    Ties are broken alphabetically. Requires params["_duplicate_map"] to be
+    pre-populated by the filter engine with a mapping of lowered_email -> list
+    of usernames sorted by project count descending, then alphabetically.
     """
     dup_map = params.get("_duplicate_map", {})
     email = doc.get("emailAddress", "").strip().lower()
@@ -112,7 +113,7 @@ def duplicate_email(doc: dict, params: dict) -> tuple[bool, str]:
     if email in dup_map:
         winners = dup_map[email]
         if winners and username != winners[0]:
-            return (True, f"Duplicate email '{email}', keeping '{winners[0]}'")
+            return (True, f"Duplicate email '{email}', keeping '{winners[0]}' (most projects)")
     return (False, "")
 
 

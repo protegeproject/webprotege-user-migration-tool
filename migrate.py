@@ -96,9 +96,13 @@ def main():
     total_in_mongo = mongo.get_total_count()
     logger.info("Total users in MongoDB: %d", total_in_mongo)
 
-    # Build duplicate email map
+    # Build duplicate email map and resolve winners by project count
     logger.info("Scanning for duplicate emails...")
     dup_map = mongo.get_all_emails()
+    logger.info("Loading project counts for duplicate resolution...")
+    project_counts = mongo.get_project_counts()
+    for email, usernames in dup_map.items():
+        usernames.sort(key=lambda u: (-project_counts.get(u, 0), u))
 
     # Initialize filter engine
     user_filter = UserFilter(

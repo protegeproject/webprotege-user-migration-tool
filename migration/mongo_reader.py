@@ -55,6 +55,22 @@ class MongoReader:
         if batch:
             yield batch
 
+    def get_project_counts(self) -> dict[str, int]:
+        """
+        Count distinct projects per username from RoleAssignments.
+        Returns {username: project_count}.
+        """
+        db = self._client[self.database]
+        pipeline = [
+            {"$group": {"_id": "$userName", "count": {"$addToSet": "$projectId"}}},
+            {"$project": {"_id": 1, "count": {"$size": "$count"}}},
+        ]
+        result = {}
+        for doc in db["RoleAssignments"].aggregate(pipeline):
+            result[doc["_id"]] = doc["count"]
+        logger.info("Loaded project counts for %d users", len(result))
+        return result
+
     def get_all_emails(self) -> dict[str, list[str]]:
         """
         Build a mapping of email → list of _ids for duplicate detection.

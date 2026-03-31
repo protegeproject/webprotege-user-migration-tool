@@ -58,7 +58,7 @@ filters:
   - name: duplicate_email
     enabled: true
     type: exclude
-    description: "Keep first user alphabetically per duplicate email, skip the rest"
+    description: "Keep user with the most projects per duplicate email, skip the rest"
 
   # -- Include filters (disabled by default) --
   - name: email_domain_whitelist
