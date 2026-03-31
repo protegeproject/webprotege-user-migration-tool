@@ -23,10 +23,14 @@ keycloak:
   retry_backoff: 2.0
 
 # ---- Filter Configuration ---------------------------------------------------
-# Each filter has: name, enabled, type (exclude|include), and optional params.
-# Exclude filters remove matching users; include filters keep only matching users.
-# Include filters are AND-ed together (user must pass all enabled include filters).
-# Exclude filters are OR-ed (user is excluded if any exclude filter matches).
+# Each filter has: name, enabled, type (exclude|disable|include), and optional params.
+#
+# Three filter types control migration outcome:
+#   exclude — matched users are NOT migrated (OR logic: any match → skip)
+#   disable — matched users are migrated but DISABLED in Keycloak (OR logic)
+#   include — user must pass ALL enabled include filters to be migrated (AND logic)
+#
+# Evaluation order: exclude → disable → include (most restrictive wins).
 filters:
   # -- Exclude filters (enabled by default) --
   - name: xss_injection
@@ -59,6 +63,15 @@ filters:
     enabled: true
     type: exclude
     description: "Keep user with the most projects per duplicate email, skip the rest"
+
+  # -- Disable filters: matched users are migrated but DISABLED in Keycloak --
+  # (Add your own disable filters here. Example:)
+  # - name: no_recent_login
+  #   enabled: true
+  #   type: disable
+  #   params:
+  #     days_since_last_login: 365
+  #   description: "Disable users who haven't logged in for over a year"
 
   # -- Include filters (disabled by default) --
   - name: email_domain_whitelist

@@ -1,4 +1,4 @@
-def transform_user(doc: dict) -> dict:
+def transform_user(doc: dict, *, user_enabled: bool = True) -> dict:
     """
     Transform a MongoDB user document into a Keycloak user creation payload.
 
@@ -12,7 +12,7 @@ def transform_user(doc: dict) -> dict:
         "email": email,
         "firstName": "",
         "lastName": "",
-        "enabled": True,
+        "enabled": user_enabled,
         "emailVerified": False,
         "requiredActions": [],
         "attributes": {

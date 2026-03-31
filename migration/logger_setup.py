@@ -4,14 +4,14 @@ import os
 from datetime import datetime, timezone
 
 
-def setup_logging(log_dir: str) -> tuple[logging.Logger, "CsvLogger", "CsvLogger", str]:
+def setup_logging(log_dir: str) -> tuple[logging.Logger, "CsvLogger", "CsvLogger", "CsvLogger", str]:
     """
     Set up logging infrastructure.
 
     Creates a timestamped subfolder under log_dir for each run.
 
     Returns:
-        (main_logger, skipped_csv_logger, failed_csv_logger, run_dir)
+        (main_logger, skipped_csv_logger, failed_csv_logger, disabled_csv_logger, run_dir)
     """
     run_dir = os.path.join(
         log_dir, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S")
@@ -48,8 +48,12 @@ def setup_logging(log_dir: str) -> tuple[logging.Logger, "CsvLogger", "CsvLogger
         os.path.join(run_dir, "failed_users.csv"),
         ["timestamp", "username", "email", "error"],
     )
+    disabled_csv = CsvLogger(
+        os.path.join(run_dir, "disabled_users.csv"),
+        ["timestamp", "username", "email", "filter_name", "reason"],
+    )
 
-    return main_logger, skipped_csv, failed_csv, run_dir
+    return main_logger, skipped_csv, failed_csv, disabled_csv, run_dir
 
 
 class CsvLogger:

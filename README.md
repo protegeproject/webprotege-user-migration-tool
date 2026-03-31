@@ -118,10 +118,13 @@ python migrate.py --config /path/to/my-config.yaml
 
 ## Filter System
 
-The migration includes a configurable filter engine that determines which users to migrate. Filters are defined in `config.yaml` and come in two types:
+The migration includes a configurable filter engine that determines which users to migrate and how. Filters are defined in `config.yaml` and come in three types:
 
-- **Exclude filters** — user is excluded if **any** enabled exclude filter matches
-- **Include filters** — user must pass **all** enabled include filters to be kept
+- **Exclude filters** — user is **not migrated** if **any** enabled exclude filter matches (OR logic)
+- **Disable filters** — user is **migrated but disabled** in Keycloak if **any** enabled disable filter matches (OR logic)
+- **Include filters** — user must pass **all** enabled include filters to be migrated (AND logic)
+
+Evaluation order: exclude → disable → include (most restrictive wins).
 
 ### Built-in exclude filters (enabled by default)
 
@@ -132,6 +135,10 @@ The migration includes a configurable filter engine that determines which users 
 | `username_too_long` | Excludes usernames exceeding a configurable max length (default: 255) |
 | `regex_username_blocklist` | Excludes usernames matching blocklist patterns (e.g., blank/whitespace-only) |
 | `duplicate_email` | When multiple users share an email, keeps the first alphabetically and skips the rest |
+
+### Disable filters
+
+Disable filters are for users you consider real but inactive. They are migrated to Keycloak with `enabled: false`. No built-in disable filters are provided — add your own in `migration/filters/custom_filters.py` and reference them in `config.yaml` with `type: disable`.
 
 ### Built-in include filters (disabled by default)
 

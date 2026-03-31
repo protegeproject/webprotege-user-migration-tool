@@ -15,6 +15,7 @@ class ProgressTracker:
             "last_processed_id": None,
             "total_processed": 0,
             "total_created": 0,
+            "total_disabled": 0,
             "total_skipped": 0,
             "total_failed": 0,
             "total_duplicates": 0,
@@ -53,13 +54,15 @@ class ProgressTracker:
         self,
         last_id: str,
         created: int,
+        disabled: int,
         skipped: int,
         failed: int,
         duplicates: int,
     ):
         self._state["last_processed_id"] = last_id
-        self._state["total_processed"] += created + skipped + failed + duplicates
+        self._state["total_processed"] += created + disabled + skipped + failed + duplicates
         self._state["total_created"] += created
+        self._state["total_disabled"] += disabled
         self._state["total_skipped"] += skipped
         self._state["total_failed"] += failed
         self._state["total_duplicates"] += duplicates
@@ -71,6 +74,7 @@ class ProgressTracker:
             "last_processed_id": None,
             "total_processed": 0,
             "total_created": 0,
+            "total_disabled": 0,
             "total_skipped": 0,
             "total_failed": 0,
             "total_duplicates": 0,

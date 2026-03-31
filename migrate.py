@@ -21,7 +21,7 @@ from migration.keycloak_client import KeycloakClient
 from migration.logger_setup import setup_logging
 from migration.mongo_reader import MongoReader
 from migration.progress_tracker import ProgressTracker
-from migration.user_filter import UserFilter
+from migration.user_filter import UserFilter, MIGRATE, DISABLE, SKIP
 from migration.user_transformer import transform_user
 
 
@@ -76,7 +76,7 @@ def main():
     state_file = config.get("progress", {}).get("state_file", "migration_state.json")
 
     # Set up logging
-    logger, skipped_csv, failed_csv, run_dir = setup_logging(log_dir)
+    logger, skipped_csv, failed_csv, disabled_csv, run_dir = setup_logging(log_dir)
 
     logger.info("=" * 60)
     logger.info("WebProtégé User Migration")
@@ -125,6 +125,7 @@ def main():
         for batch in mongo.iter_batches(resume_after_id=resume_id):
             batch_num += 1
             batch_created = 0
+            batch_disabled = 0
             batch_skipped = 0
             batch_failed = 0
             batch_duplicates = 0
@@ -136,8 +137,8 @@ def main():
                 last_id = username
 
                 # Apply filters
-                should_migrate, filter_name, reason = user_filter.apply(doc)
-                if not should_migrate:
+                action, filter_name, reason = user_filter.apply(doc)
+                if action == SKIP:
                     batch_skipped += 1
                     skipped_csv.log(
                         username=username,
@@ -147,18 +148,33 @@ def main():
                     )
                     continue
 
-                # Transform
-                payload = transform_user(doc)
+                # Transform (disabled if filter says so)
+                user_enabled = action == MIGRATE
+                payload = transform_user(doc, user_enabled=user_enabled)
+
+                if action == DISABLE:
+                    disabled_csv.log(
+                        username=username,
+                        email=email,
+                        filter_name=filter_name,
+                        reason=reason,
+                    )
 
                 if args.dry_run:
-                    batch_created += 1
+                    if action == DISABLE:
+                        batch_disabled += 1
+                    else:
+                        batch_created += 1
                     continue
 
                 # Create in Keycloak
                 result = kc.create_user(payload)
 
                 if result["status"] == "created":
-                    batch_created += 1
+                    if action == DISABLE:
+                        batch_disabled += 1
+                    else:
+                        batch_created += 1
                 elif result["status"] == "duplicate":
                     batch_duplicates += 1
                     logger.debug(
@@ -180,6 +196,7 @@ def main():
                 tracker.update_batch(
                     last_id=last_id,
                     created=batch_created,
+                    disabled=batch_disabled,
                     skipped=batch_skipped,
                     failed=batch_failed,
                     duplicates=batch_duplicates,
@@ -191,10 +208,11 @@ def main():
 
             logger.info(
                 "Batch %d complete | Processed: %d | Created: %d | "
-                "Skipped: %d | Failed: %d | Dups: %d | Rate: %.0f users/s",
+                "Disabled: %d | Skipped: %d | Failed: %d | Dups: %d | Rate: %.0f users/s",
                 batch_num,
                 summary["total_processed"],
                 summary["total_created"],
+                summary["total_disabled"],
                 summary["total_skipped"],
                 summary["total_failed"],
                 summary["total_duplicates"],
@@ -208,6 +226,7 @@ def main():
         mongo.close()
         skipped_csv.close()
         failed_csv.close()
+        disabled_csv.close()
 
     # Final summary
     summary = tracker.summary()
@@ -216,6 +235,7 @@ def main():
     logger.info("Migration %s", "simulation complete" if args.dry_run else "complete")
     logger.info("Total processed: %d", summary["total_processed"])
     logger.info("  Created:    %d", summary["total_created"])
+    logger.info("  Disabled:   %d", summary["total_disabled"])
     logger.info("  Skipped:    %d", summary["total_skipped"])
     logger.info("  Failed:     %d", summary["total_failed"])
     logger.info("  Duplicates: %d", summary["total_duplicates"])
